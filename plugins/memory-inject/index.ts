@@ -47,6 +47,12 @@ async function resolveDirectory(ctx: any, context: any): Promise<string | undefi
   return directory
 }
 
+// In-process dedupe: the async storage check below races when the prompt hook
+// fires concurrently (e.g. one fire from the session init and one from the
+// first user prompt), letting the same index attach twice. This Set is the
+// synchronous first line of defense.
+const attachedInProcess = new Set<string>()
+
 export default {
   id: "memory-inject",
   async setup(ctx: any) {
@@ -64,12 +70,21 @@ export default {
           isOpenChamber() && cfg.openchamberDir
             ? path.join(cfg.openchamberDir, "MEMORY.md")
             : undefined
+        const seenFiles = new Set<string>()
         for (const [key, file] of [
           [`memory-injected:${event.sessionID}`, projectFile],
           [`memory-injected:global:${event.sessionID}`, globalFile],
           [`memory-injected:openchamber:${event.sessionID}`, ocFile],
         ] as const) {
+          // Same physical file (e.g. project mapped to the global store) is
+          // attached once, not once per configured scope.
           if (!file || !existsSync(file)) continue
+          const fileKey = path.resolve(file)
+          if (seenFiles.has(fileKey)) continue
+          seenFiles.add(fileKey)
+          const processKey = `${event.sessionID}:${fileKey}`
+          if (attachedInProcess.has(processKey)) continue
+          attachedInProcess.add(processKey)
           if ((await ctx.storage.get(key)) !== undefined) continue
           const attachPath = prepareIndexForInjection(file, cfg.maxIndexBytes)
           if (!attachPath) continue
