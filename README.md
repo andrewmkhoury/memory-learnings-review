@@ -30,7 +30,10 @@ The skill is the curation layer on top of a simple file-based memory store:
    in the plugin config, the same topic files stay in sync across them.
 4. **Curation** — this skill. It decides *what* is worth writing and *where*.
    Global, cross-project rules can live in a global agent-instructions file
-   (e.g. `~/.config/opencode/AGENTS.md`).
+   (e.g. `~/.config/opencode/AGENTS.md`). A generic example is shipped at
+   [`AGENTS.md`](AGENTS.md) — install it as your agent's standing rules if
+   you want the honesty/no-workaround/verification discipline this skill
+   assumes.
 
 ### The `memory-inject` plugin
 
